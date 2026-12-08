@@ -1,123 +1,89 @@
-<div align="center">
+# DiscordPhoenix
 
-<img src="assets/discord-phoenix-icon.png" alt="Discord Phoenix" width="128" height="128" />
+<img src="assets/discord-phoenix-icon.png" alt="Discord Phoenix icon" width="72" align="right" />
 
-# Discord Phoenix — Windows, Android & iOS
+Installer and binary patchers for Discord's native Phoenix client on Windows (x64), Android (ARM64), and iOS (ARM64).
 
-Открытый установщик и набор патчеров для нативного клиента **Discord Phoenix** под **Windows (x64)**, **Android (ARM64)** и **iOS (ARM64)**.
+Discord ships Phoenix behind the `2026-11-phoenix-app-access` flag. This repo gives you a standalone Windows installer (written in Go, no Node.js required), a standalone iOS Mach-O patcher for decrypted IPAs, and prebuilt release files so you do not have to run scripts by hand.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-5865F2?style=for-the-badge)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/FamtyTG/DiscordPhoenix?style=for-the-badge&color=ff6b2b&label=Download)](https://github.com/FamtyTG/DiscordPhoenix/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-x64-0078D6?style=for-the-badge)](#windows-x64)
-[![Android](https://img.shields.io/badge/Android-ARM64-3DDC84?style=for-the-badge)](#android-arm64)
-[![iOS](https://img.shields.io/badge/iOS-ARM64-000000?style=for-the-badge)](#ios-arm64)
+## Downloads
 
-</div>
+Prebuilt binaries are in [Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest):
 
----
+- `DiscordPhoenixInstaller.exe`: Windows x64 GUI/CLI installer
+- `DiscordPhoenix.apk`: Android `arm64-v8a` APK (`com.discord.phoenix`, installs alongside stock Discord)
+- `DiscordPhoenix-357.0.ipa`: patched iOS 357.0 IPA for Sideloadly, SideStore, Feather, or TrollStore
+- `DiscordPhoenixIcon.png`: 1024x1024 icon if you want to override `Assets.car` in Sideloadly
 
-## Что это за проект
+## Windows
 
-Discord тестирует **Phoenix** — полностью переписанный нативный клиент, который работает ощутимо быстрее обычного, но по умолчанию закрыт заглушкой **«No Access»**.
+Run `DiscordPhoenixInstaller.exe`. It queries Discord's manifest at `updates.discord.com`, downloads the official `full.distro` archive from `development.dl2.discordapp.net`, checks the SHA-256 hash, decompresses Brotli/TAR, and patches `DiscordDevelopment.exe` in place.
 
-В этом репозитории собраны инструменты и готовые сборки под все основные платформы — без возни с Node.js, консолью и ручными патчами:
+What gets patched in `DiscordDevelopment.exe`:
+- The `2026-11-phoenix-app-access` evaluator is replaced with `mov al, 1; ret` (`b0 01 c3`). Supports both older `.rdata` slot builds and `2.0.101024+` builds where LLVM inlined the experiment string directly into the evaluator.
+- Optional: enables the Experiments panel in Settings (can be unchecked in the GUI or skipped with `--no-experiments`).
 
-| Платформа | Что в релизе | Особенности |
-| :--- | :--- | :--- |
-| **Windows (x64)** | [`DiscordPhoenixInstaller.exe`](https://github.com/FamtyTG/DiscordPhoenix/releases/latest) | Нативный тёмный GUI на Go (~7.3 МБ), сам качает свежую сборку с серверов Discord, патчит доступ + Experiments, ставит ярлыки и автозагрузку |
-| **Android (ARM64)** | [`DiscordPhoenix.apk`](https://github.com/FamtyTG/DiscordPhoenix/releases/latest) | Готовый подписанный APK (v2) с пакетом `com.discord.phoenix` и фирменной иконкой — ставится рядом с обычным Discord |
-| **iOS (ARM64)** | [`DiscordPhoenix-357.0.ipa`](https://github.com/FamtyTG/DiscordPhoenix/releases/latest) + [`ios/patch_ipa.mjs`](ios/patch_ipa.mjs) | Пропатченный Mach-O (`PhoenixFatClient` + `DiscordExtensionShared`) — запускается сразу в Phoenix даже при бесплатном сайдлоадинге |
+The installer can also remove stock Discord, create Desktop/Start Menu shortcuts, and add the client to Windows startup.
 
----
+### Build from source
 
-## Скачать готовые файлы
-
-Все готовые файлы доступны на странице **[GitHub Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest)**:
-
-- **`DiscordPhoenixInstaller.exe`** — установщик для Windows x64
-- **`DiscordPhoenix.apk`** — готовый APK для Android (`arm64-v8a`)
-- **`DiscordPhoenix-357.0.ipa`** — пропатченный IPA для iPhone (установка через Sideloadly / SideStore / TrollStore / Feather)
-- **`DiscordPhoenixIcon.png`** — иконка 1024×1024 для Sideloadly
-
----
-
-## Windows (x64)
-
-Нативный установщик на Go с тёмным Win32-интерфейсом в стиле Discord и поддержкой DPI:
-
-- Запрашивает актуальный манифест напрямую с `updates.discord.com` и скачивает `full.distro` с официального CDN Discord (`development.dl2.discordapp.net`) с проверкой **SHA-256**.
-- Патчит PE64-бинарник `DiscordDevelopment.exe`:
-  - снимает заглушку доступа `2026-11-phoenix-app-access` (поддерживает и классические сборки, и свежие `2.0.101024+` с заинлайненной строкой);
-  - опционально включает вкладку **Experiments** в настройках.
-- По галочкам: удаляет старый Discord, создаёт ярлыки на рабочем столе и в меню «Пуск», добавляет в автозагрузку и запускает клиент.
-
-### Сборка Windows-установщика из исходников
-
-Нужен только [Go 1.22+](https://go.dev/dl/):
+Requires Go 1.22+:
 
 ```powershell
 .\build.ps1
 ```
 
-Или вручную:
+Or manually:
 
 ```powershell
 go build -trimpath -ldflags="-H windowsgui -s -w" -o DiscordPhoenixInstaller.exe .
 ```
 
-Поддерживается и CLI-режим:
+CLI mode is supported too:
 
 ```powershell
 .\DiscordPhoenixInstaller.exe --cli --output "$env:LOCALAPPDATA\DiscordPhoenix" --shortcuts --startup --launch
 ```
 
----
+## Android
 
-## Android (ARM64)
+Install `DiscordPhoenix.apk` from [Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest). Because the package name is changed to `com.discord.phoenix`, it installs side by side with regular Discord.
 
-1. Скачайте **`DiscordPhoenix.apk`** из [Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest) и установите на телефон.
-2. Пакет переименован в `com.discord.phoenix`, поэтому ставится рядом с обычным Discord и не затирает его.
-3. Подробнее о структуре сборки см. в [`android/README.md`](android/README.md).
+See [android/README.md](android/README.md) for patch details and build notes.
 
----
+## iOS
 
-## iOS (ARM64)
+### Installing the prebuilt IPA
 
-### Установка готового IPA
-1. Скачайте **`DiscordPhoenix-357.0.ipa`** и **`DiscordPhoenixIcon.png`** из [Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest).
-2. Установите через **Sideloadly** (с Windows/macOS), **SideStore**, **Feather** или **TrollStore**.
-   - В Sideloadly рекомендуется открыть **Advanced Options** → указать имя `Discord Phoenix`, выбрать `DiscordPhoenixIcon.png` и оставить **Use automatic bundle ID**, чтобы клиент встал рядом с обычным Discord.
+1. Grab `DiscordPhoenix-357.0.ipa` and `DiscordPhoenixIcon.png` from [Releases](https://github.com/FamtyTG/DiscordPhoenix/releases/latest).
+2. Sideload with Sideloadly, SideStore, Feather, or TrollStore.
+3. In Sideloadly, open Advanced Options, set App Name to `Discord Phoenix`, drop in `DiscordPhoenixIcon.png`, and leave automatic Bundle ID enabled so it does not overwrite regular Discord.
 
-### Патчинг своего расшифрованного `.ipa`
-В репозитории лежит полностью автономный скрипт [`ios/patch_ipa.mjs`](ios/patch_ipa.mjs) (без внешних npm-зависимостей, нужен только Node.js 22+):
+### Patching your own decrypted IPA
+
+`ios/patch_ipa.mjs` has no npm dependencies and runs on Node.js 22+:
 
 ```sh
 node ios/patch_ipa.mjs --input Discord-357.0-Decrypted.ipa --output DiscordPhoenix.ipa
 ```
 
-Что делает скрипт:
-1. В `PhoenixFatClient.framework/PhoenixFatClient` динамически находит функцию проверки `2026-11-phoenix-app-access` через `__RODATA,__const` / `__DATA_CONST,__const` / `__TEXT,__unwind_info` и патчит на `mov w0, #1; ret`.
-2. В `DiscordExtensionShared.framework/DiscordExtensionShared` находит `NSUserDefaults.phoenixLaunchClient.getter` по таблице символов `LC_SYMTAB` и возвращает Swift small-строку `Optional("phoenix")` напрямую в регистрах `x0`/`x1` (запускается даже без App Group при бесплатном сайдлоадинге).
+It modifies two ARM64 Mach-O binaries inside the IPA without hardcoded offsets:
+1. `Frameworks/PhoenixFatClient.framework/PhoenixFatClient`: finds the `2026-11-phoenix-app-access` evaluator via `__RODATA`/`__DATA_CONST`/`LC_FUNCTION_STARTS` and writes `mov w0, #1; ret` (`52800020 d65f03c0`).
+2. `Frameworks/DiscordExtensionShared.framework/DiscordExtensionShared`: locates `NSUserDefaults.phoenixLaunchClient.getter` in `LC_SYMTAB` and returns Swift small-string `Optional("phoenix")` directly in `x0`/`x1`. That lets Phoenix boot even when sideloaded with a free Apple ID where App Group `UserDefaults` returns `nil`.
 
----
+## Notes and known quirks
 
-## Безопасность и частые вопросы
+**2FA Passkey error (`RP ID cannot be validated`) on Android and iOS.**
+Google Play Services and iOS validate Passkeys against the app's official store signature (`assetlinks.json` / Associated Domains). Any re-signed APK or sideloaded IPA will fail Passkey login. Tap "Use another method" on the 2FA screen and log in with a 6-digit authenticator code (TOTP), backup code, or SMS. Your session stays logged in afterwards.
 
-### Почему это безопасно
-- **Только официальные бинарники Discord.** Windows-установщик скачивает пакет напрямую с серверов Discord и сверяет `SHA-256`. В iOS и Android пропатчены чистые дампы без сторонних `.dylib` и модов.
-- **Минимальный патч.** Изменяются только байты проверки флага доступа (и опционально Experiments / переключатель запуска Phoenix).
-- **100% Open Source.** Весь исходный код лежит прямо в этом репозитории под лицензией MIT — вы можете проверить каждую строку и собрать бинарник самостоятельно.
+**Antivirus false positives on Windows.**
+`DiscordPhoenixInstaller.exe` is an unsigned Go binary that downloads files and optionally writes a startup registry key. Heuristic engines like Bkav Pro on VirusTotal often flag unsigned Go binaries (`W32.Malware.*`). All source code is in this repo, so you can read it and compile your own `.exe` with `.\build.ps1`.
 
-### Почему на VirusTotal может сработать Bkav Pro
-`DiscordPhoenixInstaller.exe` собран на Go без платного сертификата цифровой подписи и выполняет штатные действия установщика (скачивание файла, запись ярлыка в автозагрузку). Мелкие эвристические антивирусы вроде **Bkav Pro** регулярно дают ложное срабатывание (`W32.Malware.*`) на неподписанные Go-программы. Крупные антивирусы (Defender, Kaspersky, ESET, Bitdefender, Malwarebytes) чистые, а сам `.exe` всегда можно пересобрать из исходников командой `.\build.ps1`.
+**Security.**
+The Windows installer pulls directly from Discord's official CDN and verifies SHA-256 before extracting. The Android and iOS builds are patched from clean dumps with no third-party `.dylib` or client mods injected.
 
-### Ошибка `RP ID cannot be validated` при входе (2FA) на Android / iOS
-Это системная проверка **Passkey / ключа безопасности** со стороны Google Play Services / Apple (сверяется официальная подпись приложения из магазина). На экране двухфакторки просто выберите **«Другой способ»** и войдите через **6-значный код из приложения-аутентификатора (TOTP)**, **резервный код** или **SMS** — после входа сессия сохранится.
+## License
 
----
+MIT License. Copyright (c) 2026 FamtyTG. See [LICENSE](LICENSE).
 
-## Лицензия и благодарности
-
-Распространяется под лицензией **[MIT License](LICENSE)** — Copyright (c) 2026 **FamtyTG**.
-
-Отдельная благодарность автору [Vendicated/DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher) за оригинальное исследование алгоритма патчинга Discord Phoenix.
+Original Phoenix binary patching research by [Vendicated/DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher).
