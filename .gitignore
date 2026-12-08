@@ -1,0 +1,4 @@
+*.exe
+*.apk
+*.ipa
+dist/
