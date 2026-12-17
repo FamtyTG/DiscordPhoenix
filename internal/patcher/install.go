@@ -300,6 +300,12 @@ func extractAndPatchTar(
 			}
 			logf("Доступ Phoenix разблокирован (offset 0x%X).", patchOff)
 
+			if expOff, expErr := PatchBuildExpiry(exeBytes); expErr != nil {
+				logf("Предупреждение: не удалось отключить таймер истечения сборки: %v", expErr)
+			} else {
+				logf("Таймер истечения сборки отключён (offset 0x%X).", expOff)
+			}
+
 			if enableExperiments {
 				if expErr := PatchExperimentSettings(exeBytes); expErr != nil {
 					logf("Предупреждение: не удалось включить Experiments: %v", expErr)

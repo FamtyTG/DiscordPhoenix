@@ -20,7 +20,8 @@ Prebuilt binaries are in [Releases](https://github.com/FamtyTG/DiscordPhoenix/re
 Run `DiscordPhoenixInstaller.exe`. It queries Discord's manifest at `updates.discord.com`, downloads the official `full.distro` archive from `development.dl2.discordapp.net`, checks the SHA-256 hash, decompresses Brotli/TAR, and patches `DiscordDevelopment.exe` in place.
 
 What gets patched in `DiscordDevelopment.exe`:
-- The `2026-11-phoenix-app-access` evaluator is replaced with `mov al, 1; ret` (`b0 01 c3`). Supports both older `.rdata` slot builds and `2.0.101024+` builds where LLVM inlined the experiment string directly into the evaluator.
+- The `2026-11-phoenix-app-access` evaluator is replaced with `mov al, 1; ret` (`b0 01 c3`). Supports older `.rdata` slot builds, `2.0.101024+` inlined builds, and `2.0.101686+` header-prefixed descriptor structs.
+- The 14-day build expiry timer is disabled by replacing the embedded `.rdata` `commit_time` timestamp with `4102444800` (2100-01-01 UTC).
 - Optional: enables the Experiments panel in Settings (can be unchecked in the GUI or skipped with `--no-experiments`).
 
 The installer can also remove stock Discord, create Desktop/Start Menu shortcuts, and add the client to Windows startup.

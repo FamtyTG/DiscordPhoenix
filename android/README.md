@@ -6,10 +6,11 @@ Download `DiscordPhoenix.apk` from [Releases](https://github.com/FamtyTG/Discord
 
 - Package ID changed to `com.discord.phoenix` so it installs next to regular Discord without conflict.
 - `lib/arm64-v8a/libapp.so`: the `2026-11-phoenix-app-access` check is patched to `mov w0, #1; ret` (`20008052c0035fd6`).
+- `lib/arm64-v8a/libapp.so`: the 14-day build expiry timer is disabled (`BuildExpiryConfig::state()` returns `Active` via `str wzr, [x8, #0]; ret`, and `BuildExpiryConfig::next_transition_ms()` returns `None` via `mov x0, xzr; ret`). See `patch_apk_expiry.mjs`.
 - `classes*.dex`: `PhoenixLaunch` defaults to `"phoenix"`, with updated DEX SHA-1 and Adler32 checksums.
-- Native `.so` libraries are stored uncompressed (method 0) for Android 11+ compatibility.
+- Native `.so` libraries are stored uncompressed (method 0) and 4KB page-aligned for Android 11+ compatibility.
 - All 12 launcher icon PNGs (`xhdpi`, `xxhdpi`, `xxxhdpi` adaptive foreground, square, and round) are replaced with `assets/discord-phoenix-icon.png`.
-- Signed with APK Signature Scheme v2.
+- Signed with APK Signature Scheme v2 + v3.
 
 ## 2FA note
 

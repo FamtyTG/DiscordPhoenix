@@ -71,6 +71,11 @@ func TestLocalExe(t *testing.T) {
 		t.Fatalf("PatchPhoenixHost failed: %v", err)
 	}
 	t.Logf("PatchPhoenixHost succeeded at file offset 0x%X", off)
+	if expOff, err := PatchBuildExpiry(data); err != nil {
+		t.Fatalf("PatchBuildExpiry failed: %v", err)
+	} else {
+		t.Logf("PatchBuildExpiry succeeded at file offset 0x%X", expOff)
+	}
 	if err := PatchExperimentSettings(data); err != nil {
 		t.Logf("PatchExperimentSettings warning: %v", err)
 	} else {

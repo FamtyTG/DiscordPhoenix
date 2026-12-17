@@ -79,13 +79,25 @@ func PatchPhoenixHost(data []byte) (int, error) {
 		hasEvaluator = true
 	}
 
-	// Fallback for newer Phoenix builds (2.0.101024+) where LLVM inlines the experiment string slice
-	// directly inside the evaluator instead of referencing the static .rdata slot.
-	// Identify the unique .pdata function referencing the experiment string whose direct caller checks
-	// Option<bool> == Some(true) via `cmp al, 1; sete al` (3c 01 0f 94 c0).
+	// Fallback for newer Phoenix builds (2.0.101024+ inlined string slices, and 2.0.101686+
+	// Experiment structs with leading header fields before the (ptr, len) name slice).
+	// Identify the unique .pdata function referencing the experiment string or enclosing descriptor
+	// whose direct caller checks Option<bool> == Some(true) via `cmp al, 1; sete al` (3c 01 0f 94 c0).
 	if !hasEvaluator {
+		fallbackTargets := make(map[uint64]struct{}, len(stringAddrs)+len(slots)*4)
+		for addr := range stringAddrs {
+			fallbackTargets[addr] = struct{}{}
+		}
+		for slot := range slots {
+			for _, delta := range []uint64{8, 16, 24, 32} {
+				if slot >= delta {
+					fallbackTargets[slot-delta] = struct{}{}
+				}
+			}
+		}
+
 		seen := make(map[uint64]struct{})
-		for _, ref := range FindX64References(code, stringAddrs) {
+		for _, ref := range FindX64References(code, fallbackTargets) {
 			fnRange, err := img.FindFunctionX64(code, ref, uint64(len(x64ReturnTrue)))
 			if err != nil {
 				continue

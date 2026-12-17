@@ -1,4 +1,6 @@
 *.exe
 *.apk
 *.ipa
+*.jks
+*.keystore
 dist/
